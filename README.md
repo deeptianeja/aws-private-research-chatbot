@@ -33,3 +33,15 @@ us-east-1
 ## Project Status
 
 Task 0: Initial repository setup
+## AWS Configuration
+
+- Region: us-east-1
+- Embedding Model: Titan Text Embeddings V2
+- Model ID: amazon.titan-embed-text-v2:0
+- Retrieval: Bedrock Retrieve API
+- Generative LLM: Not used
+
+## Cost Management
+
+- Monthly budget alert: $5
+- Budget alerts: 50%, 80%, 100%
