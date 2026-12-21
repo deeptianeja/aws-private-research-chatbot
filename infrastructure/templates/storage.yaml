@@ -1,0 +1,56 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  Creates a private S3 bucket for storing research documents
+  used by the AWS RAG Document Assistant.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+    Description: Deployment environment.
+
+Resources:
+  ResearchDocumentsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'aws-rag-document-assistant-${AWS::AccountId}-${AWS::Region}-${Environment}'
+
+      VersioningConfiguration:
+        Status: Enabled
+
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+
+      Tags:
+        - Key: Project
+          Value: aws-rag-document-assistant
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+Outputs:
+  ResearchDocumentsBucketName:
+    Description: Name of the research documents S3 bucket.
+    Value: !Ref ResearchDocumentsBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-ResearchBucketName'
+
+  ResearchDocumentsBucketArn:
+    Description: ARN of the research documents S3 bucket.
+    Value: !GetAtt ResearchDocumentsBucket.Arn
+    Export:
+      Name: !Sub '${AWS::StackName}-ResearchBucketArn'
