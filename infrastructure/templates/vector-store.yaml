@@ -1,0 +1,64 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  Creates an S3 Vectors bucket and index
+  for the AWS RAG Document Assistant.
+
+Parameters:
+  Environment:
+    Type: String
+    Default: dev
+    AllowedValues:
+      - dev
+      - prod
+
+Resources:
+
+  ResearchVectorBucket:
+    Type: AWS::S3Vectors::VectorBucket
+    DeletionPolicy: Retain
+    Properties:
+      VectorBucketName: !Sub
+        'rag-doc-assistant-vectors-${AWS::AccountId}-${AWS::Region}-${Environment}'
+
+      EncryptionConfiguration:
+        SseType: AES256
+
+      Tags:
+        - Key: Project
+          Value: aws-rag-document-assistant
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: ManagedBy
+          Value: CloudFormation
+
+  ResearchVectorIndex:
+    Type: AWS::S3Vectors::Index
+    DeletionPolicy: Retain
+    Properties:
+      VectorBucketArn: !GetAtt ResearchVectorBucket.VectorBucketArn
+      IndexName: research-documents-index
+      DataType: float32
+      Dimension: 1024
+      DistanceMetric: cosine
+
+      Tags:
+        - Key: Project
+          Value: aws-rag-document-assistant
+        - Key: Environment
+          Value: !Ref Environment
+
+Outputs:
+
+  VectorBucketArn:
+    Description: S3 Vectors bucket ARN
+    Value: !GetAtt ResearchVectorBucket.VectorBucketArn
+
+  VectorIndexArn:
+    Description: S3 Vectors index ARN
+    Value: !GetAtt ResearchVectorIndex.IndexArn
+
+  VectorIndexName:
+    Description: S3 Vectors index name
+    Value: !Ref ResearchVectorIndex
