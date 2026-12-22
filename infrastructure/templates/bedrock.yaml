@@ -1,0 +1,103 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: >
+  Creates an Amazon Bedrock Managed Knowledge Base
+  connected to the existing research documents S3 bucket.
+
+Resources:
+
+  BedrockKnowledgeBaseRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: bedrock.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub
+                  'arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:knowledge-base/*'
+
+      Policies:
+        - PolicyName: ResearchDocumentsAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ListResearchBucket
+                Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource:
+                  - Fn::Sub:
+                      - 'arn:${AWS::Partition}:s3:::${BucketName}'
+                      - BucketName:
+                          Fn::ImportValue: rag-document-assistant-dev-ResearchBucketName
+
+              - Sid: ReadResearchDocuments
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource:
+                  - Fn::Sub:
+                      - 'arn:${AWS::Partition}:s3:::${BucketName}/*'
+                      - BucketName:
+                          Fn::ImportValue: rag-document-assistant-dev-ResearchBucketName
+
+  ManagedResearchKnowledgeBase:
+    Type: AWS::Bedrock::KnowledgeBase
+    Properties:
+      Name: research-docs-managed-kb
+      Description: Managed knowledge base for research documents.
+
+      RoleArn: !GetAtt BedrockKnowledgeBaseRole.Arn
+
+      KnowledgeBaseConfiguration:
+        Type: MANAGED
+        ManagedKnowledgeBaseConfiguration:
+          EmbeddingModelType: MANAGED
+
+      Tags:
+        Project: aws-rag-document-assistant
+        Environment: dev
+        ManagedBy: CloudFormation
+
+  ResearchDocumentsDataSource:
+    Type: AWS::Bedrock::DataSource
+    Properties:
+      Name: research-documents-s3-source
+      Description: S3 research documents connector.
+
+      KnowledgeBaseId: !Ref ManagedResearchKnowledgeBase
+
+      DataDeletionPolicy: DELETE
+
+      DataSourceConfiguration:
+        Type: MANAGED_KNOWLEDGE_BASE_CONNECTOR
+        ManagedKnowledgeBaseConnectorConfiguration:
+          ConnectorParameters:
+            type: S3
+            version: '1'
+            connectionConfiguration:
+              bucketName:
+                Fn::ImportValue: rag-document-assistant-dev-ResearchBucketName
+              bucketOwnerAccountId: !Ref AWS::AccountId
+
+Outputs:
+
+  KnowledgeBaseId:
+    Description: Managed Bedrock Knowledge Base ID
+    Value: !Ref ManagedResearchKnowledgeBase
+
+  KnowledgeBaseArn:
+    Description: Managed Bedrock Knowledge Base ARN
+    Value: !GetAtt ManagedResearchKnowledgeBase.KnowledgeBaseArn
+
+  DataSourceId:
+    Description: S3 data source ID
+    Value: !Ref ResearchDocumentsDataSource
