@@ -100,4 +100,4 @@ Outputs:
 
   DataSourceId:
     Description: S3 data source ID
-    Value: !Ref ResearchDocumentsDataSource
+    Value: !GetAtt ResearchDocumentsDataSource.DataSourceId
